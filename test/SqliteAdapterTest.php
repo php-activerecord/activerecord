@@ -18,13 +18,6 @@ class SqliteAdapterTest extends AdapterTestCase
         parent::tearDown();
     }
 
-    public static function tearDownAfterClass(): void
-    {
-        parent::tearDownAfterClass();
-
-        @unlink(static::$db);
-    }
-
     public function testConnectToInvalidDatabaseShouldNotCreateDbFile()
     {
         try {

@@ -7,7 +7,7 @@ use Symfony\Component\Process\Process;
 
 class TestCommand
 {
-    public static function runTest(Event $event)
+    public static function runTest(Event $event): bool
     {
         try {
             $args = $event->getArguments();
@@ -41,9 +41,11 @@ class TestCommand
                 });
             }
 
-            return 0;
+            return $process->isSuccessful();
         } catch (\Exception $e) {
             echo "\n" . $e->getMessage() . "\n";
+
+            return false;
         }
     }
 
