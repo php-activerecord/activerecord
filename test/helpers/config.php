@@ -24,7 +24,7 @@ require_once 'AdapterTestCase.php';
 require_once __DIR__ . '/../../ActiveRecord.php';
 
 // whether to run the slow non-crucial tests
-$GLOBALS['slow_tests'] = false;
+$GLOBALS['slow_tests'] = '1' === getenv('SLOW_TESTS');
 
 // whether to show warnings when Log or Memcache is missing
 $GLOBALS['show_warnings'] = true;
@@ -34,18 +34,36 @@ if ('false' !== getenv('LOG')) {
 }
 
 ActiveRecord\Config::initialize(function ($cfg) {
-    $cfg->set_connections([
+    $connections = [
         'mysql'  => getenv('PHPAR_MYSQL') ?: 'mysql://test:test@127.0.0.1:3306/test',
         'pgsql'  => getenv('PHPAR_PGSQL') ?: 'pgsql://test:test@127.0.0.1:5432/test',
-        'sqlite' => getenv('PHPAR_SQLITE') ?: 'sqlite://test.db']);
+        'sqlite' => getenv('PHPAR_SQLITE') ?: 'sqlite://test.db'
+    ];
+    $database = getenv('DATABASE');
+    if (false === $database || '' === $database) {
+        $database = null;
+    }
+    if (null !== $database && !isset($connections[$database])) {
+        throw new InvalidArgumentException('DATABASE must be mysql, pgsql, or sqlite.');
+    }
 
-    $cfg->set_default_connection('mysql');
+    // Class-level fixture loading must use the same default as individual tests.
+    $cfg->set_connections($connections, $database ?? 'mysql');
 
-    for ($i=0; $i<count($GLOBALS['argv']); ++$i) {
-        if ('--adapter' == $GLOBALS['argv'][$i]) {
-            $cfg->set_default_connection($GLOBALS['argv'][$i+1]);
-        } elseif ('--slow-tests' == $GLOBALS['argv'][$i]) {
-            $GLOBALS['slow_tests'] = true;
+    if ((null === $database || 'sqlite' === $database)
+        && in_array('sqlite', PDO::getAvailableDrivers(), true)
+        && 'skip' !== $connections['sqlite']) {
+        // SqliteAdapter opens an existing file, including during class-level setup.
+        $path = ActiveRecord\Connection::parse_connection_url($connections['sqlite'])['host'];
+        if (!file_exists($path)) {
+            $file = fopen($path, 'x');
+            if (false === $file) {
+                throw new RuntimeException('Could not create the SQLite test database: ' . $path);
+            }
+            fclose($file);
+            register_shutdown_function(static function () use ($path): void {
+                unlink($path);
+            });
         }
     }
 
