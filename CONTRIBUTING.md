@@ -45,13 +45,38 @@ which runs:
 vendor/bin/phpunit --filter setIsoDate test/DateTimeTest.php
 ```
 
+#### Select a database ####
+
+Use the `DATABASE` environment variable to run the shared tests and the selected adapter's tests against `mysql`, `pgsql`, or `sqlite`:
+
+```sh
+DATABASE=mysql vendor/bin/phpunit
+DATABASE=pgsql vendor/bin/phpunit
+DATABASE=sqlite vendor/bin/phpunit
+```
+
+The same variable works with `composer test`, for example `DATABASE=sqlite composer test`.
+If `DATABASE` is unset or empty, shared tests use MySQL and the suite also attempts to run the other adapters' tests.
+For a run without MySQL or PostgreSQL services, select `sqlite` and enable PHP's `pdo_sqlite` extension.
+The SQLite test bootstrap creates and cleans up a missing `test.db` file. Set `PHPAR_SQLITE`
+to use a different test database, for example `sqlite://unix(/tmp/activerecord-test.db)`.
+Always use dedicated test databases: the fixtures drop and recreate tables.
+
+Set `SLOW_TESTS=1` to enable the optional slow connection checks, for example:
+
+```sh
+DATABASE=mysql SLOW_TESTS=1 vendor/bin/phpunit
+```
+
+Set these environment variables instead of passing `--adapter` or `--slow-tests` to PHPUnit.
+
 #### Skipped Tests ####
 
 You might notice that some tests are marked as skipped. To obtain more information about skipped
-tests, pass the `--verbose` flag to PHPUnit:
+tests, use PHPUnit's `--display-skipped` flag:
 
 ```sh
-vendor/bin/phpunit --verbose
+vendor/bin/phpunit --display-skipped
 ```
 
 For [Docker](https://docs.docker.com/get-docker/) users, a docker-compose.yml has been provided in the project root that will provide:

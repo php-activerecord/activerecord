@@ -15,7 +15,6 @@ abstract class DatabaseTestCase extends TestCase
     protected string $original_default_connection;
     protected $original_date_class;
     public static $log = false;
-    public static $db;
 
     public function setUp(?string $connection_name=null): void
     {
@@ -24,18 +23,11 @@ abstract class DatabaseTestCase extends TestCase
 
         $config = ActiveRecord\Config::instance();
         $this->original_default_connection = $config->get_default_connection();
-        $envDatabase = getenv('DATABASE');
-        $connection_name ??= false != $envDatabase ? $envDatabase : $this->original_default_connection;
+        $connection_name ??= $this->original_default_connection;
 
         $config->set_default_connection($connection_name);
 
         $this->original_date_class = $config->get_date_class();
-
-        if (empty(getenv('CI')) && ('sqlite' == $connection_name || 'sqlite' == $config->get_default_connection())) {
-            // need to create the db (when not running in CI). the adapter specifically does not create it for us.
-            static::$db = substr(ActiveRecord\Config::instance()->get_connection('sqlite'), 9);
-            new SQLite3(static::$db);
-        }
 
         try {
             ConnectionManager::get_connection($connection_name);
