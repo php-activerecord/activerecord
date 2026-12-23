@@ -222,7 +222,7 @@ class CallBack
         if (!in_array($name, self::$VALID_CALLBACKS)) {
             throw new ActiveRecordException("Invalid callback: $name");
         }
-        if (!($closure_or_method_name instanceof \Closure)) {
+        if (!$closure_or_method_name instanceof \Closure) {
             if (!isset($this->publicMethods)) {
                 $this->publicMethods = get_class_methods($this->klass->getName());
             }
